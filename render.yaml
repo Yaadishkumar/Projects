@@ -10,7 +10,7 @@ services:
     runtime: python
     plan: free
     rootDir: "3rd month projects/VolunteerConnect"
-    buildCommand: "./build.sh"
+    buildCommand: "bash build.sh"
     startCommand: "gunicorn volunteerconnect.wsgi:application"
     envVars:
       - key: DATABASE_URL
