@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
+*.pyc
 *.pyo
 *.egg-info/
 dist/
@@ -14,6 +15,11 @@ env/
 
 # Environment variables (never commit secrets)
 .env
+.env.*
+!.env.example
+
+# Logs
+*.log
 
 # IDE
 .vscode/
