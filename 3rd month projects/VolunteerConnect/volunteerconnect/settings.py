@@ -11,6 +11,7 @@ Design decisions (viva-ready):
   when DEBUG is False.
 """
 
+import importlib.util
 import os
 from pathlib import Path
 
@@ -51,6 +52,11 @@ INSTALLED_APPS = [
 # ── Middleware ─────────────────────────────────────────────────────────
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    *(
+        ["whitenoise.middleware.WhiteNoiseMiddleware"]
+        if importlib.util.find_spec("whitenoise")
+        else []
+    ),
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

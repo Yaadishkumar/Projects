@@ -12,8 +12,10 @@ Design decisions:
 """
 
 from datetime import timedelta
+import os
 
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from accounts.models import User
@@ -21,7 +23,8 @@ from roster.models import Announcement, Event, Shift, Signup, Zone
 
 
 # ── Constants ─────────────────────────────────────────────────────────
-DEMO_PASSWORD = "demo1234"  # LOCAL testing only – noted in README
+# Used ONLY when DEBUG is True and DEMO_PASSWORD is not set in the environment.
+LOCAL_DEV_DEFAULT_PASSWORD = "demo1234"
 
 # Synthetic users: (username, email, role)
 USERS = [
@@ -40,6 +43,20 @@ class Command(BaseCommand):
     help = "Seed the database with synthetic demo data (idempotent)."
 
     def handle(self, *args, **options):
+        demo_password = os.environ.get("DEMO_PASSWORD")
+        if not demo_password:
+            if settings.DEBUG:
+                demo_password = LOCAL_DEV_DEFAULT_PASSWORD
+                self.stdout.write(
+                    self.style.WARNING(
+                        "DEMO_PASSWORD not set; using local-only DEBUG=True default."
+                    )
+                )
+            else:
+                raise CommandError(
+                    "DEMO_PASSWORD environment variable is required when DEBUG is False."
+                )
+
         self.stdout.write("Seeding demo data …")
 
         # ── Users ─────────────────────────────────────────────────
@@ -55,7 +72,7 @@ class Command(BaseCommand):
                 },
             )
             if created:
-                user.set_password(DEMO_PASSWORD)
+                user.set_password(demo_password)
                 user.save()
                 self.stdout.write(f"  Created user: {username} ({role})")
             created_users[username] = user
