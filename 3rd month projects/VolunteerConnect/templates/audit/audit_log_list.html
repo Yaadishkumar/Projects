@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Audit Log – VolunteerConnect{% endblock %}
+{% block content %}
+<h1>Audit Log (Read-Only)</h1>
+<p class="muted">Append-only trail of every accepted and rejected state change.</p>
+
+<form method="get" class="card filter-bar">
+  <div>
+    <label for="q">Search</label>
+    <input type="text" id="q" name="q" value="{{ q }}" placeholder="Actor, action, reason…">
+  </div>
+  <div>
+    <label for="result">Result</label>
+    <select id="result" name="result">
+      <option value="">All</option>
+      {% for val, label in result_choices %}
+        <option value="{{ val }}" {% if result_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="action">Action</label>
+    <select id="action" name="action">
+      <option value="">All</option>
+      {% for a in distinct_actions %}
+        <option value="{{ a }}" {% if action_filter == a %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="target_type">Target</label>
+    <select id="target_type" name="target_type">
+      <option value="">All</option>
+      {% for t in distinct_targets %}
+        <option value="{{ t }}" {% if target_filter == t %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'audit:log_list' %}" class="btn">Reset</a>
+  </div>
+</form>
+
+{% if logs %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Result</th>
+          <th>Old → New</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+            <td>{{ log.actor.username|default:"system" }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>{{ log.target_type }}#{{ log.target_id }}</td>
+            <td>
+              {% if log.result == "ACCEPTED" %}
+                <span class="badge badge-success">ACCEPTED</span>
+              {% else %}
+                <span class="badge badge-danger">REJECTED</span>
+              {% endif %}
+            </td>
+            <td class="muted">
+              {{ log.old_state|default:"—" }} → {{ log.new_state|default:"—" }}
+            </td>
+            <td>{{ log.reason }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <p>No audit log entries match your filters.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}404 Not Found – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card empty-state">
+  <h1>404 – Page Not Found</h1>
+  <p>The page you requested could not be found.</p>
+  <a href="{% url 'roster:shift_list' %}" class="btn btn-primary">Back to Upcoming Shifts</a>
+</div>
+{% endblock %}

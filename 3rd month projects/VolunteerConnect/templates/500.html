@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card empty-state">
+  <h1>500 – Something Went Wrong</h1>
+  <p>An unexpected error occurred. Please try again later.</p>
+  <a href="{% url 'roster:shift_list' %}" class="btn btn-primary">Back to Upcoming Shifts</a>
+</div>
+{% endblock %}

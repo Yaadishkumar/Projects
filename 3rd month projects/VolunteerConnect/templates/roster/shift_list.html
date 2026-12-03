@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Upcoming Shifts – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card-header">
+  <h1>Upcoming Shifts</h1>
+  <div class="live-bar">
+    <span id="last-updated-label">Last updated: --:--:--</span>
+  </div>
+</div>
+
+<div id="stale-banner" class="alert alert-warning hidden">
+  Connection lost - data may be stale. Retrying automatically…
+</div>
+
+{% if announcements %}
+  <div class="card">
+    <h3>Schedule Announcements</h3>
+    {% for a in announcements %}
+      <p style="margin: 0.35rem 0;">
+        <strong>{{ a.event.title }}:</strong> {{ a.message }}
+        <span class="muted">({{ a.created_at|date:"M d, H:i" }})</span>
+      </p>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<form method="get" class="card filter-bar">
+  <div>
+    <label for="q">Search</label>
+    <input type="text" id="q" name="q" value="{{ q }}" placeholder="Event or zone…">
+  </div>
+  <div>
+    <label for="zone">Zone</label>
+    <select id="zone" name="zone">
+      <option value="">All Zones</option>
+      {% for z in zones %}
+        <option value="{{ z.pk }}" {% if zone_id == z.pk|stringformat:"s" %}selected{% endif %}>
+          {{ z.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="date">Date</label>
+    <input type="date" id="date" name="date" value="{{ date_str }}">
+  </div>
+  <div>
+    <label>
+      <input type="checkbox" name="only_open" value="1" {% if only_open %}checked{% endif %}>
+      Only open shifts
+    </label>
+  </div>
+  <div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'roster:shift_list' %}" class="btn">Reset</a>
+  </div>
+</form>
+
+{% if shifts %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Event &amp; Zone</th>
+          <th>Time</th>
+          <th>Filled / Capacity</th>
+          <th>Vacancies</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for shift in shifts %}
+          <tr data-shift-row="{{ shift.pk }}">
+            <td>
+              <strong>{{ shift.event.title }}</strong><br>
+              <span class="badge badge-info">{{ shift.event.zone.name }}</span>
+            </td>
+            <td>
+              {{ shift.start_at|date:"M d, Y H:i" }} – {{ shift.end_at|date:"H:i" }}
+            </td>
+            <td data-shift-filled="{{ shift.pk }}">
+              {{ shift.confirmed_count_ann }} / {{ shift.capacity }}
+            </td>
+            <td data-shift-vacancies="{{ shift.pk }}">
+              {% if shift.vacancies > 0 %}
+                <span class="badge badge-success">{{ shift.vacancies }} left</span>
+              {% else %}
+                <span class="badge badge-danger">Full</span>
+              {% endif %}
+            </td>
+            <td>
+              {% with my_signup=user_signups|default_if_none:"" %}
+                {% if shift.pk in user_signups %}
+                  {% for sid, s in user_signups.items %}
+                    {% if sid == shift.pk %}
+                      {% if s.status == "CANCELLED" %}
+                        <form method="post" action="{% url 'roster:signup_action' shift.pk %}" class="inline-form">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-primary btn-sm">Sign Up</button>
+                        </form>
+                      {% else %}
+                        <span class="badge">{{ s.get_status_display }}</span>
+                        <form method="post" action="{% url 'roster:cancel_signup' s.pk %}" class="inline-form">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="roster:shift_list">
+                          <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                        </form>
+                      {% endif %}
+                    {% endif %}
+                  {% endfor %}
+                {% else %}
+                  {% if shift.vacancies > 0 %}
+                    <form method="post" action="{% url 'roster:signup_action' shift.pk %}" class="inline-form">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-primary btn-sm">Sign Up</button>
+                    </form>
+                  {% else %}
+                    <span class="muted">No seats</span>
+                  {% endif %}
+                {% endif %}
+              {% endwith %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <p>No upcoming shifts match your filters.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'live_poll.js' %}"></script>
+{% endblock %}

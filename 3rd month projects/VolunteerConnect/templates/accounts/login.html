@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Login – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 440px; margin: 2rem auto;">
+  <h2>Login</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Login</button>
+    <p class="muted" style="margin-top: 1rem;">
+      New volunteer? <a href="{% url 'accounts:register' %}">Register here</a>.
+    </p>
+  </form>
+</div>
+{% endblock %}

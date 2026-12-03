@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Coordinator Dashboard – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card-header">
+  <h1>Coordinator Dashboard</h1>
+  <div class="live-bar">
+    <span id="last-updated-label">Last updated: --:--:--</span>
+  </div>
+</div>
+
+<div id="stale-banner" class="alert alert-warning hidden">
+  Connection lost - data may be stale. Retrying automatically…
+</div>
+
+{% if shift_cards %}
+  {% for card in shift_cards %}
+    {% with shift=card.shift %}
+    <div class="card" data-shift-row="{{ shift.pk }}">
+      <div class="card-header">
+        <div>
+          <strong>{{ shift.event.title }}</strong> (Shift #{{ shift.pk }})
+          <span class="badge badge-info">{{ shift.event.zone.name }}</span>
+          <span class="badge">{{ shift.get_status_display }}</span>
+          {% if card.over_cap_resolved %}
+            <span class="badge badge-warning">Over-capacity resolved by waitlist</span>
+          {% endif %}
+        </div>
+        <div>
+          <strong data-shift-filled="{{ shift.pk }}">{{ card.confirmed|length }} / {{ shift.capacity }}</strong> confirmed
+          (<span data-shift-vacancies="{{ shift.pk }}">{{ shift.vacancies }}</span> vacancies)
+        </div>
+      </div>
+
+      <p class="muted">
+        {{ shift.start_at|date:"M d, Y H:i" }} – {{ shift.end_at|date:"H:i" }}
+        | Organizer: {{ shift.event.organizer.username }}
+      </p>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem;">
+        <form method="post" action="{% url 'roster:shift_capacity' shift.pk %}" class="inline-form">
+          {% csrf_token %}
+          <label for="cap-{{ shift.pk }}">Capacity:</label>
+          <input id="cap-{{ shift.pk }}" type="number" name="capacity" min="0" value="{{ shift.capacity }}" style="width: 80px;">
+          <button type="submit" class="btn btn-sm">Update Capacity</button>
+        </form>
+
+        <form method="post" action="{% url 'roster:assign_volunteer' shift.pk %}" class="inline-form">
+          {% csrf_token %}
+          {{ card.assign_form.volunteer }}
+          <button type="submit" class="btn btn-primary btn-sm">Assign Volunteer</button>
+        </form>
+      </div>
+
+      {% if card.pending %}
+        <h4>Pending Approvals ({{ card.pending|length }})</h4>
+        <table>
+          <tbody>
+            {% for s in card.pending %}
+              <tr>
+                <td>{{ s.volunteer.username }}</td>
+                <td><span class="badge badge-warning">Pending</span></td>
+                <td>
+                  <form method="post" action="{% url 'roster:approve_signup' s.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                  </form>
+                  <form method="post" action="{% url 'roster:reject_signup' s.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+
+      {% if card.confirmed %}
+        <h4>Confirmed Roster ({{ card.confirmed|length }})</h4>
+        <table>
+          <tbody>
+            {% for s in card.confirmed %}
+              <tr>
+                <td>{{ s.volunteer.username }}</td>
+                <td><span class="badge badge-success">Confirmed</span></td>
+                <td>
+                  {% if s.attendance %}
+                    <span class="badge badge-info">Checked in ({{ s.attendance.checked_in_at|date:"H:i" }})</span>
+                  {% else %}
+                    <form method="post" action="{% url 'roster:mark_attendance' s.pk %}" class="inline-form">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm">Check In</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{% url 'roster:cancel_signup' s.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="roster:coordinator_dashboard">
+                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+
+      {% if card.waitlisted %}
+        <h4>Waitlist ({{ card.waitlisted|length }})</h4>
+        <table>
+          <tbody>
+            {% for s in card.waitlisted %}
+              <tr>
+                <td>{{ s.volunteer.username }}</td>
+                <td><span class="badge badge-warning">Waitlisted</span></td>
+                <td>
+                  <form method="post" action="{% url 'roster:approve_signup' s.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm">Promote</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% endfor %}
+{% else %}
+  <div class="card empty-state">
+    <p>No shifts are currently assigned to your scope.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'live_poll.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Shift{% else %}Add Shift{% endif %} – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 600px;">
+  <h2>{% if is_edit %}Edit Shift #{{ shift.pk }}{% else %}Add Shift to {{ event.title }}{% endif %}</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Save Shift</button>
+    <a href="{% url 'roster:event_list' %}" class="btn">Cancel</a>
+  </form>
+</div>
+{% endblock %}

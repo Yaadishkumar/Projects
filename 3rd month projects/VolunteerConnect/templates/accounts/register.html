@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Volunteer Registration – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 480px; margin: 2rem auto;">
+  <h2>Register as a Volunteer</h2>
+  <p class="muted">Role assignments for Organizers and Zone Leads are managed by an Administrator.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+        {% if field.help_text %}
+          <small class="muted">{{ field.help_text|safe }}</small>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Create Account</button>
+  </form>
+</div>
+{% endblock %}

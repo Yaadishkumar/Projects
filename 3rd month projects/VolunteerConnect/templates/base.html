@@ -1,0 +1,55 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VolunteerConnect – Live Shift Planner{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+  <nav class="navbar">
+    <div>
+      <a href="{% url 'roster:shift_list' %}" class="brand">VolunteerConnect</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'roster:shift_list' %}">Upcoming Shifts</a>
+        <a href="{% url 'roster:my_schedule' %}">My Schedule</a>
+        {% if user.is_organizer or user.is_admin_role or user.is_superuser %}
+          <a href="{% url 'roster:event_list' %}">Manage Events</a>
+        {% endif %}
+        {% if user.is_organizer or user.is_zone_lead or user.is_admin_role or user.is_superuser %}
+          <a href="{% url 'roster:coordinator_dashboard' %}">Coordinator</a>
+        {% endif %}
+        {% if user.is_admin_role or user.is_superuser %}
+          <a href="{% url 'audit:log_list' %}">Audit Log</a>
+          <a href="/admin/">Admin</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    <div class="nav-right">
+      {% if user.is_authenticated %}
+        <span>{{ user.username }} <span class="badge">{{ user.get_role_display }}</span></span>
+        <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm">Logout</button>
+        </form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}">Login</a>
+        <a href="{% url 'accounts:register' %}">Register</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <main class="container">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

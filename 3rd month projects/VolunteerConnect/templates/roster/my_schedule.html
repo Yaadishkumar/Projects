@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}My Schedule – VolunteerConnect{% endblock %}
+{% block content %}
+<h1>My Schedule</h1>
+
+{% if announcements %}
+  <div class="card">
+    <h3>Announcements for Your Events</h3>
+    {% for a in announcements %}
+      <p style="margin: 0.35rem 0;">
+        <strong>{{ a.event.title }}:</strong> {{ a.message }}
+        <span class="muted">({{ a.created_at|date:"M d, H:i" }})</span>
+      </p>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if signups %}
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Zone</th>
+          <th>Time</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in signups %}
+          <tr>
+            <td><strong>{{ s.shift.event.title }}</strong></td>
+            <td>{{ s.shift.event.zone.name }}</td>
+            <td>{{ s.shift.start_at|date:"M d, Y H:i" }} – {{ s.shift.end_at|date:"H:i" }}</td>
+            <td>
+              {% if s.status == "CONFIRMED" %}
+                <span class="badge badge-success">{{ s.get_status_display }}</span>
+              {% elif s.status == "WAITLISTED" or s.status == "PENDING" %}
+                <span class="badge badge-warning">{{ s.get_status_display }}</span>
+              {% else %}
+                <span class="badge badge-danger">{{ s.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if s.status == "CONFIRMED" or s.status == "PENDING" or s.status == "WAITLISTED" %}
+                <form method="post" action="{% url 'roster:cancel_signup' s.pk %}" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="roster:my_schedule">
+                  <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                </form>
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <p>You have not signed up for any shifts yet.</p>
+    <a href="{% url 'roster:shift_list' %}" class="btn btn-primary">Browse Upcoming Shifts</a>
+  </div>
+{% endif %}
+{% endblock %}

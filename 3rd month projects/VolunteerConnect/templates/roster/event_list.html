@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Manage Events – VolunteerConnect{% endblock %}
+{% block content %}
+<div class="card-header">
+  <h1>Manage Events</h1>
+  <a href="{% url 'roster:event_create' %}" class="btn btn-primary">+ Create Event</a>
+</div>
+
+{% if events %}
+  {% for event in events %}
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <strong>{{ event.title }}</strong>
+          <span class="badge badge-info">{{ event.zone.name }}</span>
+          <span class="badge">{{ event.get_status_display }}</span>
+        </div>
+        <div>
+          <a href="{% url 'roster:event_edit' event.pk %}" class="btn btn-sm">Edit</a>
+          <a href="{% url 'roster:shift_create' event.pk %}" class="btn btn-sm">+ Add Shift</a>
+          {% if event.status == "DRAFT" %}
+            <form method="post" action="{% url 'roster:event_publish' event.pk %}" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success btn-sm">Publish</button>
+            </form>
+          {% endif %}
+          {% if event.status != "CANCELLED" %}
+            <form method="post" action="{% url 'roster:event_cancel' event.pk %}" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger btn-sm">Cancel Event</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      {% if event.description %}
+        <p class="muted">{{ event.description }}</p>
+      {% endif %}
+      {% if event.shifts.all %}
+        <table>
+          <thead>
+            <tr>
+              <th>Shift</th>
+              <th>Time</th>
+              <th>Capacity</th>
+              <th>Confirmed</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for shift in event.shifts.all %}
+              <tr>
+                <td>#{{ shift.pk }}</td>
+                <td>{{ shift.start_at|date:"M d, Y H:i" }} – {{ shift.end_at|date:"H:i" }}</td>
+                <td>{{ shift.capacity }}</td>
+                <td>{{ shift.confirmed_count }}</td>
+                <td><span class="badge">{{ shift.get_status_display }}</span></td>
+                <td><a href="{% url 'roster:shift_edit' shift.pk %}" class="btn btn-sm">Edit Shift</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">No shifts added yet.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card empty-state">
+    <p>No events found. Create your first event to get started.</p>
+  </div>
+{% endif %}
+{% endblock %}
