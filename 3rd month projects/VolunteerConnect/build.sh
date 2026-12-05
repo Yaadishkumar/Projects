@@ -6,6 +6,8 @@ pip install -r requirements.txt
 python manage.py collectstatic --no-input
 python manage.py migrate
 
-if [ "${SEED_DEMO:-false}" = "true" ]; then
-  python manage.py seed_demo
-fi
+case "${SEED_DEMO:-false}" in
+  true|True|TRUE|1|yes|Yes|YES)
+    python manage.py seed_demo
+    ;;
+esac
